@@ -1,0 +1,10 @@
+.orchestration/
+.env
+routes.json
+*.db
+*.sqlite*
+scratch/
+output/
+books/
+.venv/
+target/

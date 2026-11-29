@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chapter 3: Latency Budgets and Reference Metrics</title>
+</head>
+<body>
+  <h1>Chapter 3: Latency Budgets and Reference Metrics</h1>
+  <p>Every stage in a streaming pipeline must stay under a strict time ceiling so output frames never underrun. Compare these limits with Fig. 1.1 when sizing intermediate queues.</p>
+
+  <h2>Stage Timing Reference</h2>
+  <table>
+    <caption>Stage Latency Reference Table</caption>
+    <thead>
+      <tr>
+        <th>Stage</th>
+        <th>Target Budget (ms)</th>
+        <th>Overflow Policy</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Capture</td>
+        <td>2.0</td>
+        <td>Drop oldest frame</td>
+      </tr>
+      <tr>
+        <td>Filter</td>
+        <td>4.5</td>
+        <td>Bypass optional stage</td>
+      </tr>
+      <tr>
+        <td>Output</td>
+        <td>1.5</td>
+        <td>Zero-fill underrun</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>

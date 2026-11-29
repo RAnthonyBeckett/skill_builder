@@ -1,0 +1,20 @@
+{
+  "routes": [
+    {
+      "topic_pattern": "models/local",
+      "endpoints": [
+        {
+          "url": "http://127.0.0.1:8080/v1/chat/completions",
+          "type": "openai",
+          "timeout_ms": 600000,
+          "headers": {},
+          "model": "local",
+          "max_tokens": 4096,
+          "temperature": 0.2,
+          "response_format": "json_object"
+        }
+      ],
+      "fallback": false
+    }
+  ]
+}

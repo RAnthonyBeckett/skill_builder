@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chapter 1: Pipeline Architecture</title>
+</head>
+<body>
+  <h1>Chapter 1: Pipeline Architecture</h1>
+  <p>A real-time signal processing pipeline splits incoming sample streams into isolated stages connected by bounded queues. Separating capture, filtering, and output prevents transient slowdowns in one stage from corrupting sample timing in another.</p>
+
+  <h2>Stage Isolation and Buffering</h2>
+  <p>Each stage owns a dedicated scratch buffer and reads frames from an upstream ring buffer. Fixed-capacity allocation at startup eliminates heap fragmentation during continuous runs.</p>
+
+  <h2>Ring Buffer Diagram</h2>
+  <p>See Figure 1.1 for the fixed-size ring buffer handoff between producer and consumer stages.</p>
+  <figure>
+    <img src="images/pipeline_diagram.png" alt="Diagram of a three-stage ring buffer pipeline" />
+    <figcaption>Figure 1.1: Fixed-size ring buffer stage pipeline.</figcaption>
+  </figure>
+</body>
+</html>

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-visuals"
+license = "Apache-2.0"
+version = "0.1.0"
+description = "Optional local HTTP worker that extracts higher-resolution figures from a companion PDF for skill_builder."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.100",
+    "uvicorn>=0.23",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+vector = [
+    "pymupdf>=1.23",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pdf_visuals*"]

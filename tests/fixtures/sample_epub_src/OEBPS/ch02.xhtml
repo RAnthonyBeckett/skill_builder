@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chapter 2: Low-Latency Buffer Implementation</title>
+</head>
+<body>
+  <h1>Chapter 2: Low-Latency Buffer Implementation</h1>
+  <p>Bounded single-producer single-consumer ring buffers keep read and write indices independent. The following listings illustrate a minimal C++ buffer and a Python verification harness.</p>
+
+  <h2>C++ Ring Buffer Example</h2>
+  <pre><code class="language-cpp">#include &lt;array&gt;
+#include &lt;cstddef&gt;
+
+template &lt;typename T, std::size_t N&gt;
+class RingBuffer {
+public:
+    bool push(const T&amp; value) {
+        std::size_t next = (head_ + 1) % N;
+        if (next == tail_) {
+            return false;
+        }
+        data_[head_] = value;
+        head_ = next;
+        return true;
+    }
+
+private:
+    std::array&lt;T, N&gt; data_{};
+    std::size_t head_ = 0;
+    std::size_t tail_ = 0;
+};</code></pre>
+
+  <h2>Python Verification Harness</h2>
+  <pre><code class="lang-python">def check_frame_rms(samples):
+    if not samples:
+        return 0.0
+    total = sum(x * x for x in samples)
+    return (total / len(samples)) ** 0.5
+
+if __name__ == "__main__":
+    print(check_frame_rms([0.5, -0.5, 0.5, -0.5]))</code></pre>
+</body>
+</html>
