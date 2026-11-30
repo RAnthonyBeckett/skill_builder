@@ -21,3 +21,28 @@ When a Colab runtime disconnects or resets, `/content/scratch` is wiped, but eve
 - Every completed book is saved as `<book-slug>.zip` (never half-written, because each archive is written to a temporary filename and renamed only after completion).
 - After every book (completed or failed), `skill_builder batch` flushes SQLite WAL changes and atomically copies `state.db` back to `<DRIVE_OUTPUT_DIR>/state.db`.
 - When you reconnect and run the notebook again with `--state-db /content/scratch/state.db`, `skill_builder batch` detects that `/content/scratch/state.db` is missing, copies `<DRIVE_OUTPUT_DIR>/state.db` back to `/content/scratch/state.db`, skips every book already marked `completed`, and resumes from the next unfinished or failed book (preserving any already-completed chapters inside SQLite).
+
+## Run from your terminal with the Colab CLI (no notebook, no Drive)
+
+The `colab/cli/` scripts do the same job from a local terminal using the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) (Linux and macOS; on Windows use WSL). Books are read from a local folder and finished skills are written to a local folder, so Google Drive is not involved.
+
+1. Install and sign in once:
+
+   ```bash
+   uv tool install google-colab-cli
+   colab usage
+   ```
+
+   The first `colab usage` prints a Google sign-in link; open it, approve, and paste the code back. It then shows your compute-unit balance.
+
+2. Run a batch:
+
+   ```bash
+   bash colab/cli/run_batch.sh --input-dir books --output-dir skills_out --model-url <direct .gguf URL> --model-sha256 <sha256> --gpu L4
+   ```
+
+   The runner creates a Colab VM, uploads a source snapshot of this repo (`git archive HEAD`, so commit first), builds `skill_builder` and a CUDA `llama-server` there, downloads the model on the VM, then sends one book at a time. After each book it downloads `<book-slug>.zip` and `state.db` into `--output-dir`. It always stops the VM when it exits, including after an error or Ctrl-C. Every step is logged as one JSON line to `--output-dir/run_log.jsonl` (`--log` to change), with timings, bytes moved and the compute-unit balance before and after.
+
+Keep the terminal open until it finishes: without background execution, the job runs only while this connection is alive, and Colab caps a VM at about 12 hours. If the connection drops, run the same command again: books already listed in `--output-dir/books_done.tsv` with their zip present are skipped (zips are named after each book's title, so that file records which zip came from which EPUB), and the uploaded `state.db` lets `skill_builder batch` resume inside an unfinished book.
+
+Pick a GPU whose memory holds the whole model plus its context (for example a 24 GB L4 for a model file under about 20 GB). `bash colab/cli/run_batch.sh --help` lists every option.

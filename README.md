@@ -66,6 +66,8 @@ The PDF helper starts only when a companion PDF is given, or when one with the s
 
 Open `colab/batch_runner.ipynb` in Colab, choose a GPU runtime, and fill in the config cell: your Drive input folder of EPUBs, your Drive output folder, and the GGUF model. Then use Run all. The notebook compiles `skill_builder` from source and starts `llama-server` on the Colab GPU. It then runs `skill_builder batch` one book at a time on local scratch storage. Each finished book is zipped to Drive and the progress database is copied back after every book. The last cell calls `runtime.unassign()`, so compute stops as soon as the batch ends. If Colab disconnects, run it again: finished books are skipped. See `colab/README.md`.
 
+To run the same batch from a terminal with the Google Colab CLI instead, using local folders rather than Drive, use `colab/cli/run_batch.sh`; `colab/README.md` covers it.
+
 The same batch mode works on any machine:
 
 ```bash

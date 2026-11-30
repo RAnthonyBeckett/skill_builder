@@ -1,0 +1,243 @@
+#!/usr/bin/env bash
+# Fake Google Colab CLI for testing colab/cli/run_batch.sh without a live VM.
+#
+# Environment variables:
+#   FAKE_COLAB_ROOT       Local directory acting as the fake VM filesystem root
+#   FAKE_COLAB_CALLS      Log file where every invocation's arguments are appended
+#   FAKE_COLAB_FAIL_EXEC  Optional book slug; causes vm_batch_one.py exec for that
+#                         slug to exit 1 without printing [RESULT]
+
+set -euo pipefail
+
+FAKE_COLAB_ROOT="${FAKE_COLAB_ROOT:-/tmp/fake_colab_root}"
+FAKE_COLAB_CALLS="${FAKE_COLAB_CALLS:-/tmp/fake_colab_calls.log}"
+FAKE_COLAB_FAIL_EXEC="${FAKE_COLAB_FAIL_EXEC:-}"
+
+mkdir -p "$(dirname "$FAKE_COLAB_CALLS")"
+mkdir -p "$FAKE_COLAB_ROOT"
+
+printf '%s\n' "$*" >> "$FAKE_COLAB_CALLS"
+
+if [[ $# -lt 1 ]]; then
+    echo "fake_colab: missing subcommand" >&2
+    exit 2
+fi
+
+map_remote_path() {
+    local remote="$1"
+    local rel="${remote#/}"
+    if [[ -z "$rel" || "$rel" == *".."* ]]; then
+        echo "fake_colab: invalid remote path: $remote" >&2
+        return 1
+    fi
+    printf '%s/%s' "$FAKE_COLAB_ROOT" "$rel"
+}
+
+subcmd="$1"
+shift
+
+case "$subcmd" in
+    usage)
+        cat <<'EOF'
+Current balance: 100 compute units
+Usage rate: 2/hr
+Active assignments: 0
+EOF
+        exit 0
+        ;;
+    new)
+        mkdir -p "${FAKE_COLAB_ROOT}/content/out"
+        echo "Created fake Colab session."
+        exit 0
+        ;;
+    stop)
+        echo "Stopped fake Colab session."
+        exit 0
+        ;;
+    status)
+        echo "Active assignments: 0"
+        exit 0
+        ;;
+    upload)
+        positional=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                -s)
+                    shift 2
+                    ;;
+                *)
+                    positional+=("$1")
+                    shift
+                    ;;
+            esac
+        done
+        if [[ "${#positional[@]}" -lt 2 ]]; then
+            echo "fake_colab upload: expected LOCAL REMOTE" >&2
+            exit 2
+        fi
+        local_src="${positional[0]}"
+        remote_dst="${positional[1]}"
+        if [[ ! -f "$local_src" ]]; then
+            echo "fake_colab upload: local file not found: $local_src" >&2
+            exit 1
+        fi
+        mapped_dst="$(map_remote_path "$remote_dst")"
+        mkdir -p "$(dirname "$mapped_dst")"
+        cp "$local_src" "$mapped_dst"
+        exit 0
+        ;;
+    download)
+        positional=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                -s)
+                    shift 2
+                    ;;
+                *)
+                    positional+=("$1")
+                    shift
+                    ;;
+            esac
+        done
+        if [[ "${#positional[@]}" -lt 2 ]]; then
+            echo "fake_colab download: expected REMOTE LOCAL" >&2
+            exit 2
+        fi
+        remote_src="${positional[0]}"
+        local_dst="${positional[1]}"
+        mapped_src="$(map_remote_path "$remote_src")"
+        if [[ ! -f "$mapped_src" ]]; then
+            echo "fake_colab download: remote file not found: $remote_src" >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$local_dst")"
+        cp "$mapped_src" "$local_dst"
+        exit 0
+        ;;
+    exec)
+        exec_file=""
+        sb_book_dir=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                -s|--timeout)
+                    shift 2
+                    ;;
+                -f)
+                    exec_file="$2"
+                    shift 2
+                    ;;
+                --env)
+                    env_pair="$2"
+                    if [[ "$env_pair" == SB_BOOK_DIR=* ]]; then
+                        sb_book_dir="${env_pair#SB_BOOK_DIR=}"
+                    fi
+                    shift 2
+                    ;;
+                *)
+                    shift
+                    ;;
+            esac
+        done
+        if [[ -z "$exec_file" ]]; then
+            # Python piped on stdin: act out the makedirs/rmtree one-liners the runner sends.
+            code="$(cat)"
+            # FAKE_COLAB_HANG_DIRS=1: the first make-folder call hangs silently forever.
+            if [[ "${FAKE_COLAB_HANG_DIRS:-}" == "1" && "$code" == *"DIRS-OK"* && ! -f "${FAKE_COLAB_ROOT}/.dirs_hung" ]]; then
+                mkdir -p "$FAKE_COLAB_ROOT"
+                touch "${FAKE_COLAB_ROOT}/.dirs_hung"
+                exec sleep 3600
+            fi
+            if [[ "$code" == *"DIRS-OK"* ]]; then
+                echo "DIRS-OK"
+            fi
+            if [[ "$code" == *'print("vm-ok")'* ]]; then
+                echo "vm-ok"
+            fi
+            if [[ "$code" == *"listdir('/content/out')"* ]]; then
+                for z in "${FAKE_COLAB_ROOT}"/content/out/*.zip; do
+                    [[ -f "$z" ]] && echo "ZIP:$(basename "$z")"
+                done
+            fi
+            for p in $(printf '%s' "$code" | grep -oE "makedirs\('/content/[^']*'" | sed -E "s/makedirs\('//; s/'$//"); do
+                mkdir -p "$(map_remote_path "$p")"
+            done
+            for p in $(printf '%s' "$code" | grep -oE "rmtree\('/content/[^']*'" | sed -E "s/rmtree\('//; s/'$//"); do
+                rm -rf "$(map_remote_path "$p")"
+            done
+            exit 0
+        fi
+        script_name="$(basename "$exec_file")"
+        if [[ "$script_name" == "vm_setup.py" ]]; then
+            # FAKE_COLAB_FLAKY_SETUP=1: the first setup call drops its connection.
+            if [[ "${FAKE_COLAB_FLAKY_SETUP:-}" == "1" && ! -f "${FAKE_COLAB_ROOT}/.setup_dropped" ]]; then
+                mkdir -p "$FAKE_COLAB_ROOT"
+                touch "${FAKE_COLAB_ROOT}/.setup_dropped"
+                echo "RuntimeError: Connection was lost." >&2
+                exit 1
+            fi
+            # FAKE_COLAB_HANG_SETUP=1: the first setup call goes silent and never exits.
+            if [[ "${FAKE_COLAB_HANG_SETUP:-}" == "1" && ! -f "${FAKE_COLAB_ROOT}/.setup_hung" ]]; then
+                mkdir -p "$FAKE_COLAB_ROOT"
+                touch "${FAKE_COLAB_ROOT}/.setup_hung"
+                exec sleep 3600
+            fi
+            echo "[STEP] gpu start"
+            echo "[STEP] gpu done in 0s"
+            echo "[READY]"
+            exit 0
+        elif [[ "$script_name" == "vm_batch_one.py" ]]; then
+            if [[ -z "$sb_book_dir" ]]; then
+                echo "fake_colab exec: SB_BOOK_DIR not provided" >&2
+                exit 1
+            fi
+            slug="$(basename "$sb_book_dir")"
+            if [[ -n "$FAKE_COLAB_FAIL_EXEC" && "$FAKE_COLAB_FAIL_EXEC" == "$slug" ]]; then
+                echo "fake_colab exec: simulated failure for $slug" >&2
+                exit 1
+            fi
+            mkdir -p "${FAKE_COLAB_ROOT}/content/out"
+            printf 'dummy zip archive for %s\n' "$slug" > "${FAKE_COLAB_ROOT}/content/out/title-of-${slug}.zip"
+            printf 'dummy sqlite state after %s\n' "$slug" > "${FAKE_COLAB_ROOT}/content/out/state.db"
+            echo "[RESULT] 0"
+            exit 0
+        else
+            echo "fake_colab exec: unexpected script: $exec_file" >&2
+            exit 1
+        fi
+        ;;
+    ssh)
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                -s)
+                    shift 2
+                    ;;
+                --)
+                    shift
+                    break
+                    ;;
+                *)
+                    shift
+                    ;;
+            esac
+        done
+        if [[ $# -gt 0 && "$1" == "rm" ]]; then
+            shift
+            for arg in "$@"; do
+                case "$arg" in
+                    -*)
+                        continue
+                        ;;
+                    /content/*)
+                        mapped_rm="$(map_remote_path "$arg")"
+                        rm -rf "$mapped_rm"
+                        ;;
+                esac
+            done
+        fi
+        exit 0
+        ;;
+    *)
+        echo "fake_colab: unknown subcommand: $subcmd" >&2
+        exit 2
+        ;;
+esac
