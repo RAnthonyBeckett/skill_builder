@@ -6,7 +6,8 @@ configuration from environment variables passed with `--env`:
   - SB_SRC_TAR: path to uploaded source tarball (default /content/skill_builder_src.tar.gz)
   - MODEL_URL: direct download URL to a GGUF model file (required for real runs)
   - MODEL_SHA256: optional expected hex SHA-256 digest for the GGUF model
-  - MODEL_CTX_SIZE: context window size for llama-server (default 16384)
+  - MODEL_CTX_SIZE: context window size for llama-server (default 32768; long technical
+    chapters reach ~21k prompt tokens plus the 8192-token reply)
   - MODEL_GPU_LAYERS: GPU layer offload count for llama-server (default 99)
 
 All eight stages are idempotent on re-run and emit ASCII-only status lines.
@@ -41,7 +42,7 @@ STAGE_NAMES: tuple[str, ...] = (
 )
 
 DEFAULT_SRC_TAR = "/content/skill_builder_src.tar.gz"
-DEFAULT_CTX_SIZE = "16384"
+DEFAULT_CTX_SIZE = "32768"
 DEFAULT_GPU_LAYERS = "99"
 
 SRC_DIR = Path("/content/skill_builder")
@@ -454,7 +455,7 @@ def build_llama_server_cmd(ctx_size: int, gpu_layers: int) -> list[str]:
         str(ctx_size),
         "-ngl",
         str(gpu_layers),
-        # Thinking models would spend the 4096-token reply budget on hidden reasoning
+        # Thinking models would spend the 8192-token reply budget on hidden reasoning
         # and return empty JSON; skill_builder wants the answer only.
         "--reasoning-budget",
         "0",
@@ -535,7 +536,7 @@ def build_routes_json_text() -> str:
                         "timeout_ms": 600000,
                         "headers": {},
                         "model": "local",
-                        "max_tokens": 4096,
+                        "max_tokens": 8192,
                         "temperature": 0.2,
                         "response_format": "json_object",
                     }
