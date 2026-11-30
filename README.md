@@ -21,7 +21,7 @@
 ## Quick start: Windows (PowerShell)
 
 ```powershell
-git clone <this-repo-url> skill_builder
+git clone https://github.com/RAnthonyBeckett/skill_builder.git skill_builder
 cd skill_builder
 cargo build --release
 Copy-Item routes.example.json routes.json      # then edit the url to point at your local model
@@ -42,7 +42,7 @@ py -m venv .venv
 ## Quick start: macOS and Linux
 
 ```bash
-git clone <this-repo-url> skill_builder
+git clone https://github.com/RAnthonyBeckett/skill_builder.git skill_builder
 cd skill_builder
 cargo build --release
 cp routes.example.json routes.json             # then edit the url to point at your local model
