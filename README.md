@@ -103,6 +103,14 @@ This project builds on ideas and skill-authoring patterns from:
 - [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill)
 - [AlterLab-IEU/AlterLab-Academic-Skills](https://github.com/AlterLab-IEU/AlterLab-Academic-Skills)
 
+## Why this is free
+
+I build software with AI. Those AI models learned from a huge amount of other people's work, and there's a real argument going on about that. So the software I make this way is free to use, change and build on, under the Apache 2.0 license. All I ask is credit.
+
+I do this to get ideas out of my head and into something that works. AI helps me with the research and the code. The stories and the academic writing are mine to do.
+
+The credit to keep is in [NOTICE](NOTICE).
+
 ## License
 
 Apache License 2.0. See `LICENSE`.
